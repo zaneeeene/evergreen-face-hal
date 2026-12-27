@@ -11,7 +11,7 @@ extern "C" {
 }
 
 fn log_write(prio: c_int, msg: &str) {
-    let tag = b"MarbleFaceHal\0";
+    let tag = b"EvergreenFaceHal\0";
     if let Ok(cmsg) = CString::new(msg.replace('\0', " ")) {
         unsafe {
             __android_log_write(prio, tag.as_ptr() as *const c_char, cmsg.as_ptr());

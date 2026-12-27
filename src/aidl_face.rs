@@ -1,4 +1,4 @@
-use std::os::raw::c_void;
+use std::os::raw::{c_int, c_void};
 use std::ptr;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -6,7 +6,7 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::binder_ffi::*;
-use crate::camera::FrontCamera;
+use crate::camera::{FrontCamera, NativeHandleBuf};
 use crate::recognizer::{AuthOutcome, FaceRecognizer};
 use crate::{log_e, log_i, log_w};
 
@@ -15,11 +15,14 @@ pub const ISESSION_DESC: &str = "android.hardware.biometrics.face.ISession";
 pub const ISESSION_CB_DESC: &str = "android.hardware.biometrics.face.ISessionCallback";
 pub const ICANCEL_DESC: &str = "android.hardware.biometrics.common.ICancellationSignal";
 
-pub const FACE_VERSION: i32 = 5;
-pub const FACE_HASH: &str = "e6029311951274040efcf19821646c9166f30810";
+// V3: matches the standard AOSP AIDL V3 hash. ColorOS 17 / SDK 37 supports v3-v5; reporting v3
+// makes the framework call enroll/enrollWithContext with a NativeHandle preview (which the vendor
+// Camera2 NDK accepts directly), while all other callbacks are identical across v3-v5.
+pub const FACE_VERSION: i32 = 3;
+pub const FACE_HASH: &str = "fca1ab84dda6c013b251270d848eb6d964a6d765";
 
-pub const COMMON_VERSION: i32 = 4;
-pub const COMMON_HASH: &str = "8a6cd86630181a4df6f20056259ec200ffe39209";
+pub const COMMON_VERSION: i32 = 3;
+pub const COMMON_HASH: &str = "36a1a49e46c1989226681c04f181f2412c64d8f2";
 
 const TX_GET_INTERFACE_VERSION: u32 = 16777215;
 const TX_GET_INTERFACE_HASH: u32 = 16777214;
@@ -124,6 +127,49 @@ impl HalState {
             next_challenge: AtomicI64::new(seed ^ 0x5a5a_1234),
         }
     }
+}
+
+/// Reads a nullable AIDL `NativeHandle` (stable parcelable: presence, size, fds, ints) from the
+/// parcel and builds an owned `native_handle_t` buffer that can be handed to vendor Camera2 NDK.
+unsafe fn read_native_handle(p: *const AParcel) -> Option<NativeHandleBuf> {
+    let presence = read_i32(p);
+    if presence == 0 {
+        return None;
+    }
+    let start = AParcel_getDataPosition(p);
+    let size = read_i32(p);
+
+    let fd_count = read_i32(p).clamp(0, 64) as usize;
+    let mut fds: Vec<c_int> = Vec::with_capacity(fd_count);
+    for _ in 0..fd_count {
+        let fd_pres = read_i32(p);
+        if fd_pres != 0 {
+            let _has_comm = read_i32(p);
+            let mut fd: c_int = -1;
+            if AParcel_readParcelFileDescriptor(p, &mut fd) == STATUS_OK && fd >= 0 {
+                fds.push(fd);
+            }
+        }
+    }
+
+    let ints = read_i32_array(p);
+    if size >= 4 {
+        let _ = AParcel_setDataPosition(p, start + size);
+    }
+
+    if fds.is_empty() && ints.is_empty() {
+        return None;
+    }
+
+    let mut raw = Vec::with_capacity(3 + fds.len() + ints.len());
+    raw.push(12); // sizeof(native_handle_t)
+    raw.push(fds.len() as i32);
+    raw.push(ints.len() as i32);
+    for &fd in &fds {
+        raw.push(fd);
+    }
+    raw.extend_from_slice(&ints);
+    Some(NativeHandleBuf::new(raw, fds))
 }
 
 struct FaceServiceData {
@@ -271,10 +317,7 @@ unsafe fn new_cancel_binder(flag: Arc<AtomicBool>) -> *mut AIBinder {
 
 // ---------- Enrollment & Authentication workers ----------
 
-struct SendWindow(*mut ANativeWindow);
-unsafe impl Send for SendWindow {}
-
-fn start_enrollment(session: &SessionData, preview_window: *mut ANativeWindow) -> Arc<AtomicBool> {
+fn start_enrollment(session: &SessionData, preview_nh: Option<NativeHandleBuf>) -> Arc<AtomicBool> {
     let cancel = Arc::new(AtomicBool::new(false));
     {
         let mut guard = session.active_cancel.lock().unwrap();
@@ -288,13 +331,16 @@ fn start_enrollment(session: &SessionData, preview_window: *mut ANativeWindow) -
     let cb = session.cb.clone();
     let user_id = session.user_id;
     let cflag = cancel.clone();
-    let swin = SendWindow(preview_window);
+    let has_preview = preview_nh.is_some();
 
     thread::spawn(move || {
-        let swin = swin;
-        log_i!("Enrollment started for user {} (preview={})", user_id, !swin.0.is_null());
+        log_i!(
+            "Enrollment started for user {} (preview={})",
+            user_id,
+            has_preview
+        );
         let _cam_guard = state.camera_lock.lock().unwrap();
-        let cam = match FrontCamera::open(swin.0) {
+        let cam = match FrontCamera::open(preview_nh) {
             Ok(c) => c,
             Err(e) => {
                 log_e!("Enroll camera open failed: {}", e);
@@ -408,7 +454,7 @@ fn start_authentication(session: &SessionData, operation_id: i64) -> Arc<AtomicB
         }
 
         let _cam_guard = state.camera_lock.lock().unwrap();
-        let cam = match FrontCamera::open(ptr::null_mut()) {
+        let cam = match FrontCamera::open(None) {
             Ok(c) => c,
             Err(e) => {
                 log_e!("Auth camera open failed: {}", e);
@@ -542,25 +588,25 @@ unsafe extern "C" fn session_on_transact(
             AParcel_writeInt32(out_p, 0); // empty EnrollmentStageConfig[]
             STATUS_OK
         }
-        SESS_ENROLL | SESS_ENROLL_WITH_CONTEXT | SESS_ENROLL_WITH_OPTIONS => {
+        SESS_ENROLL | SESS_ENROLL_WITH_CONTEXT => {
             log_i!("ISession::enroll tx_code={}", code);
-            let mut preview_win: *mut ANativeWindow = ptr::null_mut();
-            if code == SESS_ENROLL_WITH_OPTIONS {
-                let non_null = read_i32(in_p);
-                if non_null != 0 {
-                    let _size = read_i32(in_p);
-                    let _ = skip_nullable_parcelable(in_p); // hardwareAuthToken
-                    let _etype = read_i8(in_p); // enrollmentType
-                    let _feats = read_i8_array(in_p); // features
-                    let _ = skip_nullable_parcelable(in_p); // nativeHandlePreview
-                    let surf_non_null = read_i32(in_p);
-                    if surf_non_null != 0 {
-                        let rc = ANativeWindow_readFromParcel(in_p, &mut preview_win);
-                        log_i!("ANativeWindow_readFromParcel rc={} win={:?}", rc, preview_win);
-                    }
-                }
-            }
-            let flag = start_enrollment(sess, preview_win);
+            let _ = skip_nullable_parcelable(in_p); // HardwareAuthToken hat
+            let _etype = read_i8(in_p); // EnrollmentType
+            let _feats = read_i8_array(in_p); // Feature[]
+            let preview_nh = read_native_handle(in_p); // nullable NativeHandle previewSurface
+            log_i!("ISession::enroll preview_nh={}", preview_nh.is_some());
+            let flag = start_enrollment(sess, preview_nh);
+            let cancel_binder = new_cancel_binder(flag);
+            write_ok(out_p);
+            AParcel_writeStrongBinder(out_p, cancel_binder);
+            AIBinder_decStrong(cancel_binder);
+            STATUS_OK
+        }
+        SESS_ENROLL_WITH_OPTIONS => {
+            // Not used when the service reports V3, but keep it harmless if a client calls it.
+            log_w!("ISession::enrollWithOptions called on V3 service; ignoring preview options");
+            let _ = skip_nullable_parcelable(in_p); // FaceEnrollOptions
+            let flag = start_enrollment(sess, None);
             let cancel_binder = new_cancel_binder(flag);
             write_ok(out_p);
             AParcel_writeStrongBinder(out_p, cancel_binder);

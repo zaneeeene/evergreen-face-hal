@@ -1,0 +1,12 @@
+<manifest version="1.0" type="device">
+    <!--
+      AIDL V3 (standard hash fca1ab84dda6c013b251270d848eb6d964a6d765), matching the service
+      getInterfaceVersion() = 3. Fits frameworks whose compatibility matrix covers 1-3 and
+      lets the framework use the NativeHandle preview enrollment path with vendor Camera2 NDK.
+    -->
+    <hal format="aidl">
+        <name>android.hardware.biometrics.face</name>
+        <version>3</version>
+        <fqname>IFace/default</fqname>
+    </hal>
+</manifest>

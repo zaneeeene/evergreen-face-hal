@@ -251,7 +251,9 @@ impl MegviiApi {
                 return Err(format!("mg_init_all_with_path failed: rc={}", rc_init));
             }
 
-            // Full portrait frame detection area (640x480 rotated 270 -> 480x640)
+            // Full portrait frame detection area (640x480 rotated 90/270 -> 480x640).
+            // The evergreen OV16A1Q front sensor is also rotated on portrait devices;
+            // camera.rs reads SENSOR_ORIENTATION dynamically and the angle is mirrored below.
             let rc_area = (api.mg_set_detect_area)(api.handle, 0, 0, 480, 640);
             let feat_cnt = (api.get_feature_count)();
             log_i!(
@@ -294,8 +296,16 @@ impl MegviiApi {
 
             // Wire libFaceDetectCA::FaceCompare callback (mandatory for matching)
             write_ptr(&mut cfg, CFG_OFF_FACE_COMPARE_CB, self.face_compare_cb);
-            // Use big CPU cores on Snapdragon 7+ Gen 2 for fastest inference
-            write_i32(&mut cfg, CFG_OFF_BIG_CPU_CORE, 4);
+            // Pin Megvii inference to a big (performance) CPU core.
+            // MT6833 / Dimensity 810: cpu0-5 are Cortex-A55, cpu6-7 are Cortex-A76.
+            // Default 6 = first Cortex-A76 core. Legacy TAPAS_FACE_BIG_CORE is still honored.
+            let big_core: i32 = std::env::var("EVERGREEN_FACE_BIG_CORE")
+                .ok()
+                .or_else(|| std::env::var("TAPAS_FACE_BIG_CORE").ok())
+                .and_then(|v| v.parse::<i32>().ok())
+                .filter(|v| (0..8).contains(v))
+                .unwrap_or(6);
+            write_i32(&mut cfg, CFG_OFF_BIG_CPU_CORE, big_core);
             // Map ColorOS "Require eyes to be open" toggle to Megvii eyeStatus
             write_i32(&mut cfg, CFG_OFF_EYE_STATUS, if require_attention { 1 } else { 0 });
             // Allow dim/dark rooms without premature "too dark" rejection

@@ -26,7 +26,7 @@ args = [
     "-flavor", "gnu",
     "--dynamic-linker=/system/bin/linker64",
     "-L", lib_dir,
-    "-rpath", "/system_ext/lib64/marble_face",
+    "-rpath", "/vendor/lib64/face",
     "--allow-shlib-undefined",
 ]
 for a in sys.argv[1:]:

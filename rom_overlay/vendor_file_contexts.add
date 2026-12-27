@@ -1,0 +1,4 @@
+# Evergreen face HAL — append these two lines to vendor/etc/selinux/vendor_file_contexts
+# (and to the per-file config/vendor_file_contexts list if your repacker uses one)
+/vendor/bin/hw/android\.hardware\.biometrics\.face-service u:object_r:hal_face_default_exec:s0
+/data/vendor/face(/.*)?                                                          u:object_r:face_vendor_data_file:s0

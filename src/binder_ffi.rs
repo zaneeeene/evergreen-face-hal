@@ -1,14 +1,13 @@
 #![allow(non_camel_case_types, dead_code)]
 
 use std::ffi::CString;
-use std::os::raw::{c_char, c_void};
+use std::os::raw::{c_char, c_int, c_void};
 use std::ptr;
 
 pub enum AIBinder {}
 pub enum AIBinder_Class {}
 pub enum AParcel {}
 pub enum AStatus {}
-pub enum ANativeWindow {}
 
 pub type binder_status_t = i32;
 pub type transaction_code_t = u32;
@@ -141,15 +140,11 @@ extern "C" {
         parcel: *const AParcel,
         binder: *mut *mut AIBinder,
     ) -> binder_status_t;
-}
 
-#[link(name = "nativewindow")]
-extern "C" {
-    pub fn ANativeWindow_readFromParcel(
+    pub fn AParcel_readParcelFileDescriptor(
         parcel: *const AParcel,
-        out_window: *mut *mut ANativeWindow,
-    ) -> i32;
-    pub fn ANativeWindow_release(window: *mut ANativeWindow);
+        fd: *mut c_int,
+    ) -> binder_status_t;
 }
 
 /// Safe wrapper around an owned strong `AIBinder*` reference.
