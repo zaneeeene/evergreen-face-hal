@@ -52,8 +52,8 @@ Run as root if the ROM tree is root-owned. The script:
    ```
 7. appends `rom_overlay/evergreen_face_hal.cil` to
    `vendor/etc/selinux/vendor_sepolicy.cil` (idempotent via marker comment).
-   It reads `vendor/etc/selinux/plat_sepolicy_vers.txt` and rewrites the `_33_0`
-   type suffix to the ROM's actual version (e.g. `_32_0`, `_33_0`, `_35_0`);
+   It reads `vendor/etc/selinux/plat_sepolicy_vers.txt` and rewrites the `_31_0`
+   type suffix to the ROM's actual version (e.g. `_32_0`, `_31_0`, `_35_0`);
 8. if a sibling `config/` directory exists with `vendor_fs_config` /
    `vendor_file_contexts`, updates the per-file entries too.
 
@@ -65,7 +65,7 @@ Options: `--no-config-update` skips step 8; `--clean-old` also removes legacy
 Copy the installed tree into your unpacked ROM's `vendor/` directory and append:
 - both lines from `rom_overlay/vendor_file_contexts.add` to
   `vendor/etc/selinux/vendor_file_contexts`;
-- `rom_overlay/evergreen_face_hal.cil` (with `_33_0` replaced by the suffix from
+- `rom_overlay/evergreen_face_hal.cil` (with `_31_0` replaced by the suffix from
   `vendor/etc/selinux/plat_sepolicy_vers.txt`) to
   `vendor/etc/selinux/vendor_sepolicy.cil`.
 

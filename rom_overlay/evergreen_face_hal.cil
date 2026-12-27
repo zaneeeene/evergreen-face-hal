@@ -3,60 +3,60 @@
 ; Installed entirely in /vendor: /vendor/bin/hw/android.hardware.biometrics.face-service
 ;                               /vendor/lib64/face/*
 ;
-; Platform types use the vendor sepolicy version suffix (default _33_0, matching
-; vendor/etc/selinux/plat_sepolicy_vers.txt = 33.0). install_to_rom.sh rewrites
+; Platform types use the vendor sepolicy version suffix (default _31_0, matching
+; vendor/etc/selinux/plat_sepolicy_vers.txt = 31.0). install_to_rom.sh rewrites
 ; this suffix automatically if the ROM reports a different version.
 ; The HAL runs in the standard hal_face_default domain from platform sepolicy.
 
 ; Binary is labeled hal_face_default_exec (init transition + entrypoint already exist in the
 ; stock vendor policy). These rules cover loading system/vendor libraries and files.
-(allow hal_face_default system_file_33_0 (file (read getattr map open execute entrypoint)))
-(allow hal_face_default system_lib_file_33_0 (file (read getattr map execute open)))
-(allow hal_face_default system_lib_file_33_0 (dir (search open read getattr)))
-(allow hal_face_default vendor_file_33_0 (file (read getattr map execute open)))
-(allow hal_face_default vendor_file_33_0 (dir (search open read getattr)))
-(allow hal_face_default vendor_configs_file_33_0 (file (read getattr map open)))
-(allow hal_face_default vendor_configs_file_33_0 (dir (search open read getattr)))
+(allow hal_face_default system_file_31_0 (file (read getattr map open execute entrypoint)))
+(allow hal_face_default system_lib_file_31_0 (file (read getattr map execute open)))
+(allow hal_face_default system_lib_file_31_0 (dir (search open read getattr)))
+(allow hal_face_default vendor_file_31_0 (file (read getattr map execute open)))
+(allow hal_face_default vendor_file_31_0 (dir (search open read getattr)))
+(allow hal_face_default vendor_configs_file_31_0 (file (read getattr map open)))
+(allow hal_face_default vendor_configs_file_31_0 (dir (search open read getattr)))
 
-(allow hal_face_default cameraserver_service_33_0 (service_manager (find)))
-(allow hal_face_default surfaceflinger_service_33_0 (service_manager (find)))
-(allow hal_face_default cameraserver_33_0 (binder (call transfer)))
-(allow hal_face_default cameraserver_33_0 (fd (use)))
-(allow cameraserver_33_0 hal_face_default (binder (call transfer)))
-(allow cameraserver_33_0 hal_face_default (fd (use)))
-(allow hal_face_default surfaceflinger_33_0 (binder (call transfer)))
-(allow hal_face_default surfaceflinger_33_0 (fd (use)))
-(allow surfaceflinger_33_0 hal_face_default (binder (call transfer)))
-(allow surfaceflinger_33_0 hal_face_default (fd (use)))
+(allow hal_face_default cameraserver_service_31_0 (service_manager (find)))
+(allow hal_face_default surfaceflinger_service_31_0 (service_manager (find)))
+(allow hal_face_default cameraserver_31_0 (binder (call transfer)))
+(allow hal_face_default cameraserver_31_0 (fd (use)))
+(allow cameraserver_31_0 hal_face_default (binder (call transfer)))
+(allow cameraserver_31_0 hal_face_default (fd (use)))
+(allow hal_face_default surfaceflinger_31_0 (binder (call transfer)))
+(allow hal_face_default surfaceflinger_31_0 (fd (use)))
+(allow surfaceflinger_31_0 hal_face_default (binder (call transfer)))
+(allow surfaceflinger_31_0 hal_face_default (fd (use)))
 
-(allow hal_face_default dmabuf_system_heap_device_33_0 (chr_file (ioctl read open)))
-(allow hal_face_default ion_device_33_0 (chr_file (ioctl read open)))
+(allow hal_face_default dmabuf_system_heap_device_31_0 (chr_file (ioctl read open)))
+(allow hal_face_default ion_device_31_0 (chr_file (ioctl read open)))
 
 ; /data/vendor/face is labeled face_vendor_data_file; keep vendor_data_file too for the
 ; parent directory walk and in case the directory is created before restorecon runs.
-(allow hal_face_default vendor_data_file_33_0 (dir (search getattr open read write add_name remove_name create)))
-(allow hal_face_default vendor_data_file_33_0 (file (read write create getattr setattr append unlink rename open map)))
-(allow hal_face_default face_vendor_data_file_33_0 (dir (search getattr open read write add_name remove_name create)))
-(allow hal_face_default face_vendor_data_file_33_0 (file (read write create getattr setattr append unlink rename open map)))
+(allow hal_face_default vendor_data_file_31_0 (dir (search getattr open read write add_name remove_name create)))
+(allow hal_face_default vendor_data_file_31_0 (file (read write create getattr setattr append unlink rename open map)))
+(allow hal_face_default face_vendor_data_file_31_0 (dir (search getattr open read write add_name remove_name create)))
+(allow hal_face_default face_vendor_data_file_31_0 (file (read write create getattr setattr append unlink rename open map)))
 
 ; libcamera2ndk_vendor uses HIDL camera service / hwservicemanager
-(allow hal_face_default hwservicemanager_prop_33_0 (file (read getattr map open)))
-(allow hal_face_default hwservicemanager_33_0 (binder (call transfer)))
-(allow hwservicemanager_33_0 hal_face_default (binder (call transfer)))
-(allow hwservicemanager_33_0 hal_face_default (dir (search)))
-(allow hwservicemanager_33_0 hal_face_default (file (read map open)))
-(allow hwservicemanager_33_0 hal_face_default (process (getattr)))
-(allow hal_face_default hwbinder_device_33_0 (chr_file (ioctl read write map open)))
+(allow hal_face_default hwservicemanager_prop_31_0 (file (read getattr map open)))
+(allow hal_face_default hwservicemanager_31_0 (binder (call transfer)))
+(allow hwservicemanager_31_0 hal_face_default (binder (call transfer)))
+(allow hwservicemanager_31_0 hal_face_default (dir (search)))
+(allow hwservicemanager_31_0 hal_face_default (file (read map open)))
+(allow hwservicemanager_31_0 hal_face_default (process (getattr)))
+(allow hal_face_default hwbinder_device_31_0 (chr_file (ioctl read write map open)))
 
-(allow hal_face_default same_process_hal_file_33_0 (file (read getattr map execute open)))
-(allow hal_face_default same_process_hal_file_33_0 (dir (search read open getattr)))
+(allow hal_face_default same_process_hal_file_31_0 (file (read getattr map execute open)))
+(allow hal_face_default same_process_hal_file_31_0 (dir (search read open getattr)))
 
 (typeattributeset hal_graphics_allocator_client (hal_face_default))
 (typeattributeset hal_allocator_client (hal_face_default))
-(allow hal_face_default hidl_base_hwservice_33_0 (hwservice_manager (find)))
+(allow hal_face_default hidl_base_hwservice_31_0 (hwservice_manager (find)))
 (allow hal_face_default hal_graphics_allocator_default (binder (call transfer)))
 (allow hal_graphics_allocator_default hal_face_default (binder (call transfer)))
 (allow hal_graphics_allocator_default hal_face_default (fd (use)))
 
-(allow hal_face_default permission_service_33_0 (service_manager (find)))
-(allow hal_face_default game_service_33_0 (service_manager (find)))
+(allow hal_face_default permission_service_31_0 (service_manager (find)))
+(allow hal_face_default game_service_31_0 (service_manager (find)))

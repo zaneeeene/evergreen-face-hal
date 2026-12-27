@@ -42,7 +42,7 @@ Nothing goes in `system_ext`. The HAL runs as `system` in the standard
   VINTF manifest for ColorOS/modern frameworks while remaining compatible with
   the vendor Camera2 NDK `NativeHandle` preview path.
 - **SELinux:** `rom_overlay/evergreen_face_hal.cil` is written for vendor
-  sepolicy suffix `_33_0`; `install_to_rom.sh` rewrites `_33_0` automatically
+  sepolicy suffix `_31_0`; `install_to_rom.sh` rewrites `_31_0` automatically
   from `vendor/etc/selinux/plat_sepolicy_vers.txt`. It avoids Qualcomm-only
   service types (no `vendor_hal_qspmhal_hwservice`) so it links on MTK vendor policy.
 - **Templates:** stored in `/data/vendor/face` (`megvii_meta.bin`, `features.bin`)

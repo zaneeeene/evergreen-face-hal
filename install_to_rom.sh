@@ -135,7 +135,7 @@ VCIL="$VENDOR/etc/selinux/vendor_sepolicy.cil"
 if [ -f "$VCIL" ]; then
     echo "==> Updating vendor_sepolicy.cil"
     if ! grep -qF "$MARKER" "$VCIL"; then
-        SUFFIX="_33_0"
+        SUFFIX="_31_0"
         VERS_FILE="$VENDOR/etc/selinux/plat_sepolicy_vers.txt"
         if [ -f "$VERS_FILE" ]; then
             VER="$(tr -d ' \r\n' < "$VERS_FILE")"
@@ -143,11 +143,11 @@ if [ -f "$VCIL" ]; then
                 SUFFIX="_${VER/./_}"
             fi
         fi
-        if [ "$SUFFIX" != "_33_0" ]; then
+        if [ "$SUFFIX" != "_31_0" ]; then
             echo "    using vendor sepolicy suffix $SUFFIX (from $VERS_FILE)"
         fi
         printf '\n' >> "$VCIL"
-        sed "s/_33_0/${SUFFIX}/g" "$SCRIPT_DIR/rom_overlay/evergreen_face_hal.cil" >> "$VCIL"
+        sed "s/_31_0/${SUFFIX}/g" "$SCRIPT_DIR/rom_overlay/evergreen_face_hal.cil" >> "$VCIL"
     else
         echo "    (marker already present, not appending again)"
     fi

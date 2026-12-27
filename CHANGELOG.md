@@ -31,9 +31,10 @@
 - SELinux CIL renamed to `rom_overlay/evergreen_face_hal.cil`; removed the
   Qualcomm-only `vendor_hal_qspmhal_hwservice` rule so it links against MTK
   vendor policy (`device/mediatek/sepolicy_vndr`).
-- `install_to_rom.sh` now rewrites the CIL type suffix (`_33_0`) automatically
-  from `vendor/etc/selinux/plat_sepolicy_vers.txt`, and handles the renamed
-  binary/rc/CIL files.
+- SELinux CIL defaults to the evergreen vendor sepolicy suffix `_31_0`
+  (vndk 31 / Android 12 vendor). `install_to_rom.sh` reads
+  `vendor/etc/selinux/plat_sepolicy_vers.txt` and rewrites `_31_0` if the ROM
+  reports a different version; it also handles the renamed binary/rc/CIL files.
 - README and INSTALL_GUIDE rewritten for evergreen/MT6833 (OV16A1Q front camera,
   MediaTek camera provider `@2.6`, MT6833 CPU topology); full credits retained
   in both files.
