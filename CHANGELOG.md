@@ -37,6 +37,7 @@
 - README and INSTALL_GUIDE rewritten for evergreen/MT6833 (OV16A1Q front camera,
   MediaTek camera provider `@2.6`, MT6833 CPU topology); full credits retained
   in both files.
+- Added `build.sh` to emit the correctly named HAL binary `android.hardware.biometrics.face-service`; `install_to_rom.sh` prefers that file.
 - Removed leftover marble-face-hal system_ext overlay, manifest and unused
   `libcamera2ndk.so` / `libmediandk.so` / `libnativewindow.so` stubs.
 - Build-tested with `cargo build --release --target aarch64-linux-android`;

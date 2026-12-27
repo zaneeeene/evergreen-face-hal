@@ -52,9 +52,13 @@ Nothing goes in `system_ext`. The HAL runs as `system` in the standard
 
 ```bash
 pkg install rust
-cargo build --release --target aarch64-linux-android
-# -> target/aarch64-linux-android/release/evergreen-face-hal
+./build.sh
+# -> ./android.hardware.biometrics.face-service
 ```
+
+(Or run `cargo build --release --target aarch64-linux-android` directly; the raw
+Cargo binary is `target/aarch64-linux-android/release/evergreen-face-hal`.)
+
 
 ## Install
 

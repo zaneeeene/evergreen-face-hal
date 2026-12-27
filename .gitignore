@@ -3,3 +3,4 @@
 *.zip
 .DS_Store
 sysroot/.DS_Store
+/android.hardware.biometrics.face-service

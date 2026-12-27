@@ -18,7 +18,10 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BIN="$SCRIPT_DIR/target/aarch64-linux-android/release/evergreen-face-hal"
+BIN="$SCRIPT_DIR/android.hardware.biometrics.face-service"
+if [ ! -f "$BIN" ]; then
+    BIN="$SCRIPT_DIR/target/aarch64-linux-android/release/evergreen-face-hal"
+fi
 LIB_FILES=(libmegface.so libMegviiUnlock.so libFaceDetectCA.so model_file panorama_mgb)
 MARKER="; Evergreen Rust Face Unlock HAL (AIDL V3 service, standard android.hardware.biometrics.face-service)"
 VENDOR=""
